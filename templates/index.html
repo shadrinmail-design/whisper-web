@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Whisper - Распознавание речи</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #0f0f1e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: #16213e;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+            border: 1px solid #2a3f5f;
+        }
+        
+        h1 {
+            color: #00d4ff;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            text-align: center;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #a0aec0;
+            margin-bottom: 30px;
+        }
+        
+        .upload-area {
+            border: 3px dashed #00d4ff;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            margin-bottom: 20px;
+            background: rgba(0, 212, 255, 0.05);
+        }
+        
+        .upload-area:hover {
+            border-color: #00a8cc;
+            background: rgba(0, 212, 255, 0.1);
+        }
+        
+        .upload-area.dragover {
+            background: rgba(0, 212, 255, 0.15);
+            border-color: #00a8cc;
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .upload-icon {
+            font-size: 60px;
+            color: #00d4ff;
+            margin-bottom: 20px;
+            filter: drop-shadow(0 0 10px rgba(0, 212, 255, 0.3));
+        }
+        
+        .upload-text {
+            font-size: 18px;
+            color: #cbd5e0;
+            margin-bottom: 10px;
+        }
+        
+        .file-info {
+            color: #718096;
+            font-size: 14px;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #00d4ff 0%, #0066cc 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 20px;
+            width: 100%;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0, 212, 255, 0.3);
+        }
+        
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(0, 212, 255, 0.4);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .result-area {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(0, 212, 255, 0.05);
+            border-radius: 10px;
+            border: 1px solid #2a3f5f;
+            display: none;
+        }
+        
+        .result-area.show {
+            display: block;
+        }
+        
+        .result-label {
+            font-weight: bold;
+            color: #00d4ff;
+            margin-bottom: 10px;
+        }
+        
+        .result-text {
+            background: #1a2332;
+            padding: 15px;
+            border-radius: 5px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            color: #e2e8f0;
+            border: 1px solid #2a3f5f;
+        }
+        
+        .loader {
+            border: 4px solid #2a3f5f;
+            border-top: 4px solid #00d4ff;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+            display: none;
+        }
+        
+        .loader.show {
+            display: block;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            color: #fc8181;
+            padding: 15px;
+            background: rgba(252, 129, 129, 0.1);
+            border-radius: 5px;
+            margin-top: 20px;
+            display: none;
+            border: 1px solid rgba(252, 129, 129, 0.3);
+        }
+        
+        .error.show {
+            display: block;
+        }
+        
+        .language-info {
+            color: #a0aec0;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        #selectedFile {
+            text-align: center;
+            color: #00d4ff;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎤 Whisper</h1>
+        <p class="subtitle">Распознавание речи с помощью AI</p>
+        
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">📁</div>
+            <div class="upload-text">Нажмите или перетащите аудиофайл сюда</div>
+            <div class="file-info">Поддерживаются: MP3, WAV, OGG, M4A, FLAC, WebM, MP4</div>
+            <input type="file" id="fileInput" class="file-input" accept="audio/*,video/*">
+        </div>
+        
+        <div id="selectedFile"></div>
+        
+        <button class="btn" id="transcribeBtn" disabled>Распознать речь</button>
+        
+        <div class="loader" id="loader"></div>
+        <div class="error" id="error"></div>
+        
+        <div class="result-area" id="resultArea">
+            <div class="result-label">Результат:</div>
+            <div class="result-text" id="resultText"></div>
+            <div class="language-info" id="languageInfo"></div>
+        </div>
+    </div>
+    
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const transcribeBtn = document.getElementById('transcribeBtn');
+        const loader = document.getElementById('loader');
+        const error = document.getElementById('error');
+        const resultArea = document.getElementById('resultArea');
+        const resultText = document.getElementById('resultText');
+        const languageInfo = document.getElementById('languageInfo');
+        const selectedFile = document.getElementById('selectedFile');
+        
+        let currentFile = null;
+        
+        // Click to upload
+        uploadArea.addEventListener('click', () => fileInput.click());
+        
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                handleFileSelect();
+            }
+        });
+        
+        fileInput.addEventListener('change', handleFileSelect);
+        
+        function handleFileSelect() {
+            if (fileInput.files.length > 0) {
+                currentFile = fileInput.files[0];
+                selectedFile.textContent = `Выбран: ${currentFile.name}`;
+                transcribeBtn.disabled = false;
+                resultArea.classList.remove('show');
+                error.classList.remove('show');
+            }
+        }
+        
+        transcribeBtn.addEventListener('click', async () => {
+            if (!currentFile) return;
+            
+            const formData = new FormData();
+            formData.append('file', currentFile);
+            
+            transcribeBtn.disabled = true;
+            loader.classList.add('show');
+            error.classList.remove('show');
+            resultArea.classList.remove('show');
+            
+            try {
+                const response = await fetch('/transcribe', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultText.textContent = data.text;
+                    languageInfo.textContent = `Определённый язык: ${data.language}`;
+                    resultArea.classList.add('show');
+                } else {
+                    throw new Error(data.error || 'Произошла ошибка при обработке');
+                }
+            } catch (err) {
+                error.textContent = `Ошибка: ${err.message}`;
+                error.classList.add('show');
+            } finally {
+                loader.classList.remove('show');
+                transcribeBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
